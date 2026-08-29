@@ -104,6 +104,15 @@ LOG_LEVEL = error
 <key>CFBundleIdentifier</key>
 <string>$(APP_BUNDLE_ID)</string>
 
+<key>CFBundleExecutable</key>
+<string>$(EXECUTABLE_NAME)</string>
+
+<key>CFBundleName</key>
+<string>$(PRODUCT_NAME)</string>
+
+<key>CFBundlePackageType</key>
+<string>APPL</string>
+
 <key>APIBaseURL</key>
 <string>$(API_BASE_URL)</string>
 

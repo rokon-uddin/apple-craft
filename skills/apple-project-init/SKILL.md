@@ -119,12 +119,9 @@ targets:
         INFOPLIST_FILE: <AppName>/Resources/Info.plist
       configs:
         Development:
-          PRODUCT_NAME: $(APP_DISPLAY_NAME)
           INFOPLIST_FILE: <AppName>/Resources/Info.plist
-        Staging:
-          PRODUCT_NAME: $(APP_DISPLAY_NAME)
-        Production:
-          PRODUCT_NAME: $(APP_DISPLAY_NAME)
+        Staging: {}
+        Production: {}
     xcconfig:
       Development: Configurations/Development.xcconfig
       Staging: Configurations/Staging.xcconfig
@@ -250,6 +247,12 @@ API_BASE_URL = https://api.example.com
     <string>$(APP_DISPLAY_NAME)</string>
     <key>CFBundleIdentifier</key>
     <string>$(APP_BUNDLE_ID)</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
     <key>CFBundleShortVersionString</key>
     <string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key>
