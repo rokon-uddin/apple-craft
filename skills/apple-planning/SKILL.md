@@ -1,0 +1,184 @@
+---
+name: apple-planning
+description: Use when you have a design or requirements for a multi-step Apple platform feature, before touching code
+---
+
+# Writing Apple Platform Implementation Plans
+
+## Overview
+
+Write comprehensive implementation plans assuming the engineer has zero codebase context. Document every file to create or modify, with complete code, testing approach, and verification steps. Tasks follow Clean Architecture layer order: Domain → Data → Presentation. Always.
+
+**Announce at start:** "I'm using the apple-planning skill to create the implementation plan."
+
+**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>-plan.md`
+
+## CRITICAL: Layer Order
+
+```
+ALWAYS implement in this order:
+1. Domain   (Entities, Repository protocols, UseCases)
+2. Data     (DTOs, DataSources, Repository implementations)
+3. Presentation (ViewModels/Reducers, Views, Components)
+
+NEVER start Presentation before Domain is done.
+NEVER start Data before Domain protocols are defined.
+```
+
+## Plan Structure
+
+### Task Format
+
+Each task must include:
+
+```markdown
+## Task N: [Action Verb] [What] in [Layer]
+
+**Files to create/modify:**
+- `Features/<Feature>/Domain/Entities/<Name>.swift` — [description]
+- `Features/<Feature>/Domain/Repositories/<Name>Protocol.swift` — [description]
+
+**Complete code for each file:**
+
+### `Features/<Feature>/Domain/Entities/<Name>.swift`
+​```swift
+// Full, compilable code here — no stubs, no TODOs
+​```
+
+**Tests to write:**
+- `Tests/<Feature>/<Name>Tests.swift` — [what to test]
+
+**Verification:**
+- `swiftlint` passes
+- `xcodebuild build -scheme Development` passes
+- Named test cases pass
+```
+
+### Task Groupings
+
+**Phase 1 — Domain (tasks 1–N):**
+- Task 1: Define core entities
+- Task 2: Define repository protocols + error types
+- Task 3: Implement use cases
+
+**Phase 2 — Data (tasks N+1–M):**
+- Task N+1: Define DTOs + mapping
+- Task N+2: Implement remote data source
+- Task N+3: Implement local data source (if needed)
+- Task N+4: Implement repository
+
+**Phase 3 — Presentation (tasks M+1–K):**
+- Task M+1: Implement ViewModel (MV) or Reducer (TCA)
+- Task M+2: Implement root View + subviews
+- Task M+3: Wire navigation
+- Task M+4: Register DI (SwiftEnvironment @Entry or TCA Dependency)
+
+**Phase 4 — Tests (tasks K+1–end):**
+- Task K+1: Repository unit tests
+- Task K+2: ViewModel/Reducer unit tests
+- Task K+3: Integration tests (if applicable)
+- Task K+4: Snapshot tests (if complex UI)
+
+## Code Standards to Enforce in Plans
+
+Every code block in the plan must follow:
+
+```swift
+// Domain entities: pure Swift, no framework imports beyond Foundation
+struct Item: Identifiable, Sendable, Equatable {
+    let id: String
+    let title: String
+    let createdAt: Date
+}
+
+// Repository protocols: Sendable, async throws
+protocol ItemRepositoryProtocol: Sendable {
+    func fetchAll() async throws -> [Item]
+    func save(_ item: Item) async throws
+    func delete(id: String) async throws
+}
+
+// Use cases: single execute method
+struct GetItemsUseCase {
+    private let repository: any ItemRepositoryProtocol
+    init(repository: any ItemRepositoryProtocol) { self.repository = repository }
+    func execute() async throws -> [Item] {
+        try await repository.fetchAll()
+    }
+}
+
+// ViewModels: @Observable, @MainActor, no ObservableObject
+@Observable @MainActor
+final class ItemListViewModel {
+    var items: [Item] = []
+    var isLoading = false
+    var errorMessage: String?
+    // ...
+}
+```
+
+## Plan Document Template
+
+```markdown
+# <Feature Name> Implementation Plan
+
+**Date:** YYYY-MM-DD
+**Design doc:** docs/designs/YYYY-MM-DD-<name>-design.md
+**Architecture pattern:** MV / TCA
+**Estimated tasks:** N
+
+---
+
+## Phase 1: Domain
+
+### Task 1: ...
+[task content]
+
+### Task 2: ...
+[task content]
+
+---
+
+## Phase 2: Data
+
+### Task 3: ...
+[task content]
+
+---
+
+## Phase 3: Presentation
+
+### Task 5: ...
+[task content]
+
+---
+
+## Phase 4: Tests
+
+### Task 8: ...
+[task content]
+
+---
+
+## Completion Checklist
+
+- [ ] swiftlint passes (0 errors)
+- [ ] xcodebuild build -scheme Development passes
+- [ ] xcodebuild test -scheme Development passes
+- [ ] All Priority 1 tests written and green
+- [ ] All Priority 2 tests written and green
+- [ ] Domain layer has zero framework imports
+- [ ] No ObservableObject anywhere
+```
+
+## Output
+
+After creating the plan:
+```
+✅ Plan saved to docs/plans/YYYY-MM-DD-<name>-plan.md
+
+Tasks: N total across 4 phases
+Estimated batch size: 3 tasks per execution round
+
+Next step: Use /execute to begin implementation.
+```

@@ -1,0 +1,38 @@
+name: scaffold-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly run catches ecosystem drift (new SPM package majors, Xcode
+    # updates, deprecated APIs) even when the repo itself hasn't changed.
+    - cron: '0 3 * * 1'
+
+jobs:
+  smoke:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.app
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Install SwiftLint
+        run: brew install swiftlint
+
+      - name: Cache SPM packages
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: ${{ runner.os }}-spm-${{ hashFiles('ci/smoke-scaffold.sh') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Scaffold from apple-project-init skill and validate
+        run: bash ci/smoke-scaffold.sh "${RUNNER_TEMP}/smoke"

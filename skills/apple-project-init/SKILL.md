@@ -1,0 +1,690 @@
+---
+name: apple-project-init
+description: Creates a new Apple platform project with Clean Architecture, xcconfig multi-scheme setup, and production-ready scaffolding for iOS, iPadOS, and macOS
+---
+
+# Apple Platform Project Initialization
+
+Use when: "new project", "create project", "start project", "init iOS app"
+
+## Workflow Overview
+
+```
+Step 1: Project Info      → name, bundle ID, description
+Step 2: Architecture      → MV or TCA
+Step 3: UI Framework      → SwiftUI or UIKit
+Step 4: Stack Choices     → persistence, networking, platform targets
+Step 5: Generate          → create project, structure, core files
+Step 6: Verify            → build, lint, commit
+```
+
+---
+
+## Step 1: Gather Project Info
+
+Ask user for:
+
+| Field | Example | Notes |
+|-------|---------|-------|
+| Project name | `MyApp` (UpperCamelCase) | Used as Xcode target name |
+| Bundle ID base | `com.example.myapp` | Dev/Staging/Prod suffixed automatically |
+| Description | "Task management app" | README and Info.plist |
+| Primary author / org | `Example Corp` | Copyright header |
+
+---
+
+## Step 2: Architecture Pattern
+
+Ask user to choose:
+
+| Option | Description | DI | Navigation |
+|--------|-------------|-----|-----------|
+| **MV** | Model-View with `@Observable` ViewModels. Apple-recommended for SwiftUI. | SwiftEnvironment `@Entry` | Navigator (hmlongco) |
+| **TCA** | The Composable Architecture. Reducer-based, highly testable, unidirectional. | TCA `@Dependency` | TCACoordinators |
+
+**⚠️ Observation constraint:** Both patterns MUST use `@Observable` (Observation framework). `ObservableObject`/`@Published` is prohibited.
+
+**iOS version note:**
+- `@Observable` macro requires **iOS 17+**
+- TCA + `swift-perception` backports `@Perceptible` to **iOS 16+**
+- If user chooses MV: minimum becomes **iOS 17** (inform them)
+- If user chooses TCA: minimum stays **iOS 16** (using swift-perception)
+
+---
+
+## Step 3: UI Framework
+
+| Option | Notes |
+|--------|-------|
+| **SwiftUI** | Recommended. Full `@Observable` + Navigator/TCACoordinators. |
+| **UIKit** | For teams with existing UIKit expertise. Coordinator pattern for navigation. |
+| **Mixed** | UIKit host + SwiftUI leaves. Use `UIHostingController`. |
+
+---
+
+## Step 4: Stack Choices
+
+### Persistence
+| Option | Requires |
+|--------|---------|
+| **None** | — |
+| **CoreData** | iOS 16+ ✅ |
+| **SwiftData** | iOS 17+ ⚠️ (inform user) |
+
+### Networking
+| Option | SPM Package |
+|--------|------------|
+| **URLSession** (built-in) | No additional package |
+| **Alamofire** | `https://github.com/Alamofire/Alamofire.git` |
+| **Moya** | `https://github.com/Moya/Moya.git` (brings Alamofire) |
+
+### Platform Targets
+| Option | Notes |
+|--------|-------|
+| **iOS only** | Standard |
+| **iOS + macOS** | Mac Catalyst or native macOS target |
+| **Multiplatform** | SwiftUI only; separate targets |
+
+---
+
+## Step 5: Project Generation
+
+### 5.1 Create Xcode Project via xcodegen
+
+Create `project.yml` for xcodegen (install: `brew install xcodegen`):
+
+```yaml
+name: <AppName>
+options:
+  bundleIdPrefix: <BundleIDBase>
+  deploymentTarget:
+    iOS: "16.0"   # or 17.0 if MV or SwiftData chosen
+
+configs:
+  Development: debug
+  Staging: debug
+  Production: release
+
+targets:
+  <AppName>:
+    type: application
+    platform: iOS
+    sources: [<AppName>]
+    settings:
+      base:
+        SWIFT_VERSION: 5.9
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        INFOPLIST_FILE: <AppName>/Resources/Info.plist
+      configs:
+        Development:
+          PRODUCT_NAME: $(APP_DISPLAY_NAME)
+          INFOPLIST_FILE: <AppName>/Resources/Info.plist
+        Staging:
+          PRODUCT_NAME: $(APP_DISPLAY_NAME)
+        Production:
+          PRODUCT_NAME: $(APP_DISPLAY_NAME)
+    xcconfig:
+      Development: Configurations/Development.xcconfig
+      Staging: Configurations/Staging.xcconfig
+      Production: Configurations/Production.xcconfig
+    dependencies:
+      # Added per stack choices below
+
+  <AppName>Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [<AppName>Tests]
+    dependencies:
+      - target: <AppName>
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: <BundleIDBase>.tests
+
+  <AppName>UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [<AppName>UITests]
+    dependencies:
+      - target: <AppName>
+
+schemes:
+  Development:
+    build:
+      targets:
+        <AppName>: all
+    run:
+      config: Development
+    test:
+      config: Development
+      targets:
+        - <AppName>Tests
+        - <AppName>UITests
+    profile:
+      config: Development
+    analyze:
+      config: Development
+    archive:
+      config: Development
+
+  Staging:
+    build:
+      targets:
+        <AppName>: all
+    run:
+      config: Staging
+    test:
+      config: Staging
+      targets:
+        - <AppName>Tests
+    archive:
+      config: Staging
+
+  Production:
+    build:
+      targets:
+        <AppName>: all
+    run:
+      config: Production
+    archive:
+      config: Production
+```
+
+```bash
+xcodegen generate
+```
+
+### 5.2 xcconfig Files
+
+Create `Configurations/` with four files:
+
+#### `Configurations/Shared.xcconfig`
+```
+// Shared across all configurations
+SWIFT_VERSION = 5.9
+ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES
+ENABLE_BITCODE = NO
+```
+
+#### `Configurations/Development.xcconfig`
+```
+#include "Shared.xcconfig"
+
+APP_BUNDLE_ID = <BundleIDBase>.dev
+APP_DISPLAY_NAME = <AppName> (Dev)
+APP_ENVIRONMENT = development
+API_BASE_URL = https://api-dev.example.com
+```
+
+#### `Configurations/Staging.xcconfig`
+```
+#include "Shared.xcconfig"
+
+APP_BUNDLE_ID = <BundleIDBase>.staging
+APP_DISPLAY_NAME = <AppName> (Staging)
+APP_ENVIRONMENT = staging
+API_BASE_URL = https://api-staging.example.com
+```
+
+#### `Configurations/Production.xcconfig`
+```
+#include "Shared.xcconfig"
+
+APP_BUNDLE_ID = <BundleIDBase>
+APP_DISPLAY_NAME = <AppName>
+APP_ENVIRONMENT = production
+API_BASE_URL = https://api.example.com
+```
+
+### 5.3 Info.plist
+
+`<AppName>/Resources/Info.plist` — xcconfig variables referenced here:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>$(APP_DISPLAY_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(APP_BUNDLE_ID)</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>APIBaseURL</key>
+    <string>$(API_BASE_URL)</string>
+    <key>AppEnvironment</key>
+    <string>$(APP_ENVIRONMENT)</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UILaunchStoryboardName</key>
+    <string>LaunchScreen</string>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+</dict>
+</plist>
+```
+
+### 5.4 Folder Structure
+
+```
+<AppName>/
+├── App/
+│   ├── <AppName>App.swift          ← @main entry point (SwiftUI)
+│   └── ContentView.swift           ← Root view / app coordinator
+├── Configurations/
+│   ├── Shared.xcconfig
+│   ├── Development.xcconfig
+│   ├── Staging.xcconfig
+│   └── Production.xcconfig
+├── Core/
+│   ├── Config/
+│   │   └── AppConfig.swift         ← Reads from Info.plist/xcconfig
+│   ├── DI/
+│   │   └── AppEnvironment.swift    ← @Entry extensions (MV) or Dependencies.swift (TCA)
+│   ├── Network/
+│   │   ├── NetworkClient.swift     ← URLSession/Alamofire/Moya wrapper
+│   │   └── APIError.swift          ← Domain-level network errors
+│   ├── Persistence/
+│   │   └── AppDatabase.swift       ← CoreData container or SwiftData ModelContainer
+│   ├── Keychain/
+│   │   └── KeychainService.swift
+│   ├── Logging/
+│   │   └── AppLogger.swift         ← OSLog wrappers
+│   └── Extensions/
+│       └── Foundation+Extensions.swift
+├── Features/
+│   └── <Feature>/
+│       ├── Domain/
+│       │   ├── Entities/
+│       │   ├── Repositories/       ← Protocols only
+│       │   └── UseCases/
+│       ├── Data/
+│       │   ├── DTOs/
+│       │   ├── DataSources/
+│       │   └── Repositories/       ← Implementations
+│       └── Presentation/
+│           ├── ViewModels/         ← (MV) @Observable classes
+│           ├── Reducers/           ← (TCA) @Reducer structs
+│           ├── Views/
+│           └── Components/
+├── Shared/
+│   └── Components/
+│       └── LoadingView.swift
+└── Resources/
+    ├── Assets.xcassets
+    ├── Info.plist
+    └── Localizable.xcstrings       ← Xcode 15+ String Catalog
+
+<AppName>Tests/
+├── Domain/
+├── Data/
+└── Presentation/
+
+<AppName>UITests/
+└── Flows/
+```
+
+### 5.5 Core Files
+
+#### `Core/Config/AppConfig.swift`
+```swift
+import Foundation
+
+enum AppConfig {
+    static var apiBaseURL: URL {
+        guard
+            let string = Bundle.main.infoDictionary?["APIBaseURL"] as? String,
+            let url = URL(string: string)
+        else { fatalError("APIBaseURL not configured in xcconfig") }
+        return url
+    }
+
+    static var environment: Environment {
+        let value = Bundle.main.infoDictionary?["AppEnvironment"] as? String ?? ""
+        return Environment(rawValue: value) ?? .production
+    }
+
+    enum Environment: String {
+        case development, staging, production
+
+        var isDevelopment: Bool { self == .development }
+    }
+}
+```
+
+#### `Core/Logging/AppLogger.swift`
+```swift
+import OSLog
+
+extension Logger {
+    static let network  = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "Network")
+    static let data     = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "Data")
+    static let ui       = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "UI")
+    static let general  = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "General")
+}
+```
+
+#### `Core/Keychain/KeychainService.swift`
+```swift
+import Foundation
+import Security
+
+final class KeychainService {
+    static let shared = KeychainService()
+    private init() {}
+
+    func save(_ value: String, forKey key: String) throws {
+        let data = Data(value.utf8)
+        let query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrAccount: key,
+            kSecValueData: data
+        ]
+        SecItemDelete(query as CFDictionary)
+        let status = SecItemAdd(query as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw KeychainError.saveFailed(status)
+        }
+    }
+
+    func load(forKey key: String) throws -> String {
+        let query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrAccount: key,
+            kSecReturnData: true,
+            kSecMatchLimit: kSecMatchLimitOne
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess,
+              let data = result as? Data,
+              let string = String(data: data, encoding: .utf8)
+        else { throw KeychainError.loadFailed(status) }
+        return string
+    }
+
+    func delete(forKey key: String) {
+        let query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrAccount: key
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+}
+
+enum KeychainError: Error {
+    case saveFailed(OSStatus)
+    case loadFailed(OSStatus)
+}
+```
+
+#### MV + SwiftUI: `Core/DI/AppEnvironment.swift`
+```swift
+import SwiftUI
+
+// Register all dependencies here using @Entry macro.
+// Views read them via @Environment(\.keyName).
+extension EnvironmentValues {
+    // Add your repository and service entries here:
+    // @Entry var itemRepository: any ItemRepositoryProtocol = ItemRepositoryImpl()
+}
+```
+
+#### TCA: `Core/DI/Dependencies+App.swift`
+```swift
+import Dependencies
+
+// Register TCA dependencies here.
+// Each feature registers its own DependencyKey in its own file.
+// This file bootstraps shared app-level dependencies.
+
+// Example:
+// extension DependencyValues {
+//     var networkClient: NetworkClient {
+//         get { self[NetworkClientKey.self] }
+//         set { self[NetworkClientKey.self] = newValue }
+//     }
+// }
+```
+
+#### `Core/Network/NetworkClient.swift` (URLSession variant)
+```swift
+import Foundation
+import OSLog
+
+struct NetworkClient: Sendable {
+    var request: @Sendable (URLRequest) async throws -> Data
+
+    static let live = NetworkClient { urlRequest in
+        let (data, response) = try await URLSession.shared.data(for: urlRequest)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.invalidResponse
+        }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            Logger.network.error("HTTP \(httpResponse.statusCode) for \(urlRequest.url?.absoluteString ?? "")")
+            throw APIError.httpError(statusCode: httpResponse.statusCode, data: data)
+        }
+        return data
+    }
+
+    static let mock = NetworkClient { _ in Data() }
+}
+
+enum APIError: Error, Sendable {
+    case invalidResponse
+    case httpError(statusCode: Int, data: Data)
+    case decodingFailed(Error)
+    case unknown(Error)
+}
+```
+
+#### SwiftLint: `.swiftlint.yml`
+```yaml
+# apple-craft SwiftLint configuration
+opt_in_rules:
+  - array_init
+  - closure_end_indentation
+  - closure_spacing
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - empty_collection_literal
+  - empty_string
+  - explicit_init
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - last_where
+  - literal_expression_end_indentation
+  - multiline_parameters
+  - operator_usage_whitespace
+  - overridden_super_call
+  - pattern_matching_keywords
+  - prefer_self_type_over_type_of_self
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - switch_case_on_newline
+  - unneeded_parentheses_in_closure_argument
+  - vertical_parameter_alignment_on_call
+
+disabled_rules:
+  - trailing_whitespace   # handled by editor
+
+excluded:
+  - .build
+  - DerivedData
+  - Pods
+
+line_length:
+  warning: 120
+  error: 160
+  ignores_urls: true
+  ignores_comments: true
+
+function_body_length:
+  warning: 50
+  error: 100
+
+type_body_length:
+  warning: 300
+  error: 500
+
+file_length:
+  warning: 500
+  error: 800
+
+identifier_name:
+  min_length: 2
+  excluded:
+    - id
+    - x
+    - y
+```
+
+### 5.6 Package.swift Dependencies
+
+Add to `project.yml` under `targets > <AppName> > dependencies` based on choices:
+
+**Always include:**
+```yaml
+packages:
+  # Testing
+  swift-snapshot-testing:
+    url: https://github.com/pointfreeco/swift-snapshot-testing.git
+    from: 1.17.0
+```
+
+**MV + SwiftUI:**
+```yaml
+  Navigator:
+    url: https://github.com/hmlongco/Navigator.git
+    from: 2.0.0
+```
+
+**TCA:**
+```yaml
+  swift-composable-architecture:
+    url: https://github.com/pointfreeco/swift-composable-architecture.git
+    from: 1.15.0
+  TCACoordinators:
+    url: https://github.com/johnpatrickmorgan/TCACoordinators.git
+    from: 0.10.0
+```
+
+**Alamofire:**
+```yaml
+  Alamofire:
+    url: https://github.com/Alamofire/Alamofire.git
+    from: 5.10.0
+```
+
+**Moya:**
+```yaml
+  Moya:
+    url: https://github.com/Moya/Moya.git
+    from: 15.0.3
+```
+
+### 5.7 Generate and Validate
+
+```bash
+# Generate Xcode project
+xcodegen generate
+
+# Install SwiftLint if needed
+which swiftlint || brew install swiftlint
+
+# Lint
+swiftlint --strict
+
+# Resolve SPM packages
+xcodebuild -resolvePackageDependencies -scheme Development
+
+# Build
+xcodebuild build \
+  -scheme Development \
+  -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO \
+  2>&1 | grep -E 'error:|BUILD SUCCEEDED|BUILD FAILED'
+```
+
+**Must achieve:** `BUILD SUCCEEDED` with 0 SwiftLint errors.
+
+---
+
+## Step 6: Initialize Git + Initial Commit
+
+```bash
+git init
+git add .
+git commit -m "feat: initial <AppName> project with Clean Architecture
+
+- Architecture: MV/TCA
+- UI: SwiftUI/UIKit
+- Persistence: None/CoreData/SwiftData
+- Networking: URLSession/Alamofire/Moya
+- Schemes: Development, Staging, Production via xcconfig
+- Testing: Swift Testing, swift-snapshot-testing, XCUITest"
+```
+
+---
+
+## Completion Checklist
+
+- [ ] xcodegen generates valid .xcodeproj
+- [ ] Three schemes configured (Development, Staging, Production)
+- [ ] xcconfig files for each scheme
+- [ ] Bundle IDs: `.dev`, `.staging`, bare for production
+- [ ] `AppConfig.swift` reads env values from Info.plist ← xcconfig
+- [ ] Folder structure follows Clean Architecture
+- [ ] `AppLogger.swift` with OSLog categories
+- [ ] `KeychainService.swift` scaffolded
+- [ ] `.swiftlint.yml` in project root
+- [ ] `swiftlint` passes with 0 errors
+- [ ] `xcodebuild build -scheme Development` passes
+- [ ] `@Observable` used (no `ObservableObject`)
+- [ ] Git initialized with conventional commit
+
+---
+
+## Output to User
+
+```
+✅ Project '<AppName>' created successfully!
+
+📁 Structure: Clean Architecture (Domain → Data → Presentation)
+🏗  Architecture: MV / TCA
+🎨 UI Framework: SwiftUI / UIKit
+💾 Persistence: CoreData / SwiftData / None
+🌐 Networking: URLSession / Alamofire / Moya
+🎯 Schemes: Development · Staging · Production
+
+Bundle IDs:
+  Dev:        <BundleIDBase>.dev
+  Staging:    <BundleIDBase>.staging
+  Production: <BundleIDBase>
+
+⚠️  Notes:
+  [if MV or SwiftData chosen] Minimum iOS bumped to 17.0 for @Observable / SwiftData
+
+Next steps:
+  1. cd <AppName>
+  2. open <AppName>.xcodeproj
+  3. Select Development scheme and run
+  4. Use /brainstorm to design your first feature
+```
+
+---
+
+## References
+
+For detailed code templates per stack, see:
+- `references/mv-swiftui-pattern.md`
+- `references/tca-swiftui-pattern.md`
+- `references/mv-uikit-pattern.md`
+- `references/xcconfig-pattern.md`

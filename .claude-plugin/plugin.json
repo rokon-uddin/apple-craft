@@ -1,0 +1,9 @@
+{
+  "name": "apple-craft",
+  "version": "1.0.0",
+  "description": "Apple platform development skills for Claude Code - Feature-Driven Development with Clean Architecture for iOS, iPadOS, and macOS",
+  "author": {
+    "name": "Your Name"
+  },
+  "repository": "https://github.com/your-username/apple-craft"
+}
