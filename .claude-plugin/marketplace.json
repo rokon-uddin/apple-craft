@@ -1,0 +1,13 @@
+{
+  "name": "apple-craft",
+  "owner": {
+    "name": "rokon-uddin"
+  },
+  "plugins": [
+    {
+      "name": "apple-craft",
+      "source": ".",
+      "description": "Apple platform development skills for Claude Code - Feature-Driven Development with Clean Architecture for iOS, iPadOS, and macOS"
+    }
+  ]
+}
