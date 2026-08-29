@@ -17,10 +17,10 @@ apple-craft provides a comprehensive set of skills for Apple platform developmen
 
 ```bash
 # Step 1: Add marketplace
-/plugin marketplace add https://github.com/your-username/apple-craft.git
+/plugin marketplace add https://github.com/rokon-uddin/apple-craft.git
 
 # Step 2: Install plugin
-/plugin install apple-craft@your-username/apple-craft
+/plugin install apple-craft@rokon-uddin/apple-craft
 ```
 
 ## Stack Constraints (Fixed)
