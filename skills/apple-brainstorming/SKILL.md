@@ -65,7 +65,13 @@ Present the design in small sections (200–300 words each). After each section,
 
 ### Phase 4: Save Design Document
 
-Save to `docs/designs/YYYY-MM-DD-<feature-name>-design.md`:
+As soon as the design is technically complete (all sections in Phase 3 presented and settled), save it automatically — do not wait for explicit user sign-off or ask permission to save.
+
+```bash
+mkdir -p _Specs/designs
+```
+
+Save to `_Specs/designs/YYYY-MM-DD-<feature-name>-design.md` (kebab-case feature name, matching the folder _Specs/plans/ will use for the paired plan doc):
 
 ```markdown
 # <Feature Name> Design
@@ -103,7 +109,7 @@ Save to `docs/designs/YYYY-MM-DD-<feature-name>-design.md`:
 
 After brainstorming, say:
 ```
-✅ Design complete and saved to docs/designs/YYYY-MM-DD-<name>-design.md
+✅ Design complete and saved to _Specs/designs/YYYY-MM-DD-<name>-design.md
 
 Next step: Use /plan to create the implementation plan from this design.
 ```

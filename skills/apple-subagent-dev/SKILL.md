@@ -35,7 +35,7 @@ Tasks are coupled when:
 ### Step 1: Load Plan
 
 ```bash
-ls -t docs/plans/*.md | head -1
+ls -t _Specs/plans/*.md | head -1
 ```
 
 Read the full plan. Identify independent task groups.

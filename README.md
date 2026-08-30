@@ -151,11 +151,11 @@ Every project gets three schemes backed by xcconfig files:
 2. Claude: Uses apple-brainstorming
    - Explores requirements
    - Designs Clean Architecture structure
-   - Saves to docs/designs/YYYY-MM-DD-auth-design.md
+   - Saves to _Specs/designs/YYYY-MM-DD-auth-design.md
 
 3. Claude: Uses apple-planning
    - Creates layer-ordered task list (Domain → Data → Presentation → Tests)
-   - Saves to docs/plans/YYYY-MM-DD-auth-plan.md
+   - Saves to _Specs/plans/YYYY-MM-DD-auth-plan.md
 
 4. Claude: Uses apple-executing
    - Executes 3 tasks at a time

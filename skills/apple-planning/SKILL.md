@@ -11,7 +11,26 @@ Write comprehensive implementation plans assuming the engineer has zero codebase
 
 **Announce at start:** "I'm using the apple-planning skill to create the implementation plan."
 
-**Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>-plan.md`
+**Save plans to:** `_Specs/plans/YYYY-MM-DD-<feature-name>-plan.md` (run `mkdir -p _Specs/plans` first). Save automatically as soon as the plan is technically complete and ready for implementation — do not wait for explicit user sign-off or ask permission to save.
+
+## Constants Rule (Enforce in Every Plan)
+
+No user-facing or hardcoded string literal ever goes directly into a View, ViewModel/Reducer, or any other file. Every plan task that introduces UI text, identifiers, or magic values must route them through `Core/Constants/Constants.swift`, organized screen-by-screen:
+
+```swift
+enum Constants {
+    enum Login {
+        static let title = "Welcome back"
+        static let emailPlaceholder = "Email"
+    }
+    enum ItemList {
+        static let navigationTitle = "Items"
+        static let emptyStateMessage = "No items yet"
+    }
+}
+```
+
+When a plan task adds a new screen, its task must include a sub-step adding that screen's enum case to `Constants.swift`. Flag any code block in the plan that contains a raw string literal in UI-facing code as a plan defect before finalizing.
 
 ## CRITICAL: Layer Order
 
@@ -123,7 +142,7 @@ final class ItemListViewModel {
 # <Feature Name> Implementation Plan
 
 **Date:** YYYY-MM-DD
-**Design doc:** docs/designs/YYYY-MM-DD-<name>-design.md
+**Design doc:** _Specs/designs/YYYY-MM-DD-<name>-design.md
 **Architecture pattern:** MV / TCA
 **Estimated tasks:** N
 
@@ -169,13 +188,14 @@ final class ItemListViewModel {
 - [ ] All Priority 2 tests written and green
 - [ ] Domain layer has zero framework imports
 - [ ] No ObservableObject anywhere
+- [ ] No hardcoded strings in UI code — all routed through `Constants.swift`
 ```
 
 ## Output
 
 After creating the plan:
 ```
-✅ Plan saved to docs/plans/YYYY-MM-DD-<name>-plan.md
+✅ Plan saved to _Specs/plans/YYYY-MM-DD-<name>-plan.md
 
 Tasks: N total across 4 phases
 Estimated batch size: 3 tasks per execution round

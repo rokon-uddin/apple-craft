@@ -19,7 +19,7 @@ Load plan, review critically, execute tasks in batches of 3, run verification af
 
 ```bash
 # Find the latest plan if path not specified
-ls -t docs/plans/*.md | head -1
+ls -t _Specs/plans/*.md | head -1
 ```
 
 Read the plan file carefully. Before executing:
@@ -41,12 +41,16 @@ Read the plan file carefully. Before executing:
 - Follow the exact file paths in the plan
 - `@Observable` everywhere, never `ObservableObject`
 - Domain files: zero imports beyond `Foundation`
+- No hardcoded string literals in Presentation-layer code — add the value to the relevant screen enum in `Core/Constants/Constants.swift` and reference it from there
 
 ### Step 3: Verification After Each Batch
 
 Run these in order — all must pass before committing:
 
 ```bash
+# 0. Hardcoded string check — new/changed Views must reference Constants, not literals
+grep -rnE '"[A-Za-z][^"]{2,}"' --include="*.swift" Features/*/Presentation Shared 2>/dev/null | grep -v "Constants.swift"
+
 # 1. Lint (fastest gate)
 swiftlint --strict
 

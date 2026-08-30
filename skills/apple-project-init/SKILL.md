@@ -16,6 +16,7 @@ Step 3: UI Framework      → SwiftUI or UIKit
 Step 4: Stack Choices     → persistence, networking, platform targets
 Step 5: Generate          → create project, structure, core files
 Step 6: Verify            → build, lint, commit
+Step 7: Memory & Docs     → .claude/ memory scaffold, _Specs/ for designs & plans
 ```
 
 ---
@@ -288,6 +289,8 @@ API_BASE_URL = https://api.example.com
 ├── Core/
 │   ├── Config/
 │   │   └── AppConfig.swift         ← Reads from Info.plist/xcconfig
+│   ├── Constants/
+│   │   └── Constants.swift         ← All user-facing strings, screen-by-screen enums
 │   ├── DI/
 │   │   └── AppEnvironment.swift    ← @Entry extensions (MV) or Dependencies.swift (TCA)
 │   ├── Network/
@@ -331,6 +334,13 @@ API_BASE_URL = https://api.example.com
 
 <AppName>UITests/
 └── Flows/
+
+_Specs/                 ← Design docs and plans (created in Step 7, not part of the Xcode target)
+├── designs/
+└── plans/
+
+.claude/                 ← Memory scaffold (created in Step 7)
+└── memory/
 ```
 
 ### 5.5 Core Files
@@ -358,6 +368,29 @@ enum AppConfig {
 
         var isDevelopment: Bool { self == .development }
     }
+}
+```
+
+#### `Core/Constants/Constants.swift`
+```swift
+import Foundation
+
+// All user-facing and hardcoded strings live here, one nested enum per screen.
+// Never write a string literal directly in a View, ViewModel, or Reducer —
+// add a case here and reference it instead. Enforced in apple-planning and
+// apple-executing.
+enum Constants {
+    enum Common {
+        static let ok = "OK"
+        static let cancel = "Cancel"
+        static let retry = "Retry"
+        static let genericErrorMessage = "Something went wrong. Please try again."
+    }
+
+    // enum <ScreenName> {
+    //     static let navigationTitle = "..."
+    //     static let emptyStateMessage = "..."
+    // }
 }
 ```
 
@@ -620,7 +653,53 @@ xcodebuild build \
 
 ---
 
-## Step 6: Initialize Git + Initial Commit
+## Step 6: Memory Scaffold + _Specs Folder
+
+### 6.1 `.claude/` Memory Scaffold
+
+```bash
+mkdir -p .claude/memory
+```
+
+Create `.claude/memory/MEMORY.md`:
+```markdown
+# Memory Index
+
+One-line pointers to memory files in this folder. Keep entries under 150 chars.
+
+- [Project Overview](project.md) — architecture, stack, and the Constants.swift rule
+```
+
+Create `.claude/memory/project.md`:
+```markdown
+---
+name: project-overview
+description: Core facts about <AppName> — architecture, stack choices, conventions
+metadata:
+  type: project
+---
+
+- Architecture: MV / TCA
+- UI Framework: SwiftUI / UIKit
+- Persistence: None / CoreData / SwiftData
+- Networking: URLSession / Alamofire / Moya
+- Minimum platform: iOS 16 / 17
+- All user-facing strings live in `Core/Constants/Constants.swift`, one enum per screen — never hardcode a string literal in Presentation code.
+- Design docs: `_Specs/designs/`. Plans: `_Specs/plans/`.
+```
+
+### 6.2 `_Specs/` Folder for Designs & Plans
+
+```bash
+mkdir -p _Specs/designs _Specs/plans
+touch _Specs/designs/.gitkeep _Specs/plans/.gitkeep
+```
+
+`apple-brainstorming` saves confirmed feature designs to `_Specs/designs/YYYY-MM-DD-<feature-name>-design.md`; `apple-planning` saves confirmed implementation plans to `_Specs/plans/YYYY-MM-DD-<feature-name>-plan.md`.
+
+---
+
+## Step 7: Initialize Git + Initial Commit
 
 ```bash
 git init
@@ -632,7 +711,9 @@ git commit -m "feat: initial <AppName> project with Clean Architecture
 - Persistence: None/CoreData/SwiftData
 - Networking: URLSession/Alamofire/Moya
 - Schemes: Development, Staging, Production via xcconfig
-- Testing: Swift Testing, swift-snapshot-testing, XCUITest"
+- Testing: Swift Testing, swift-snapshot-testing, XCUITest
+- Constants.swift for centralized, screen-by-screen string management
+- .claude/memory scaffold and _Specs/{designs,plans} folders"
 ```
 
 ---
@@ -647,10 +728,13 @@ git commit -m "feat: initial <AppName> project with Clean Architecture
 - [ ] Folder structure follows Clean Architecture
 - [ ] `AppLogger.swift` with OSLog categories
 - [ ] `KeychainService.swift` scaffolded
+- [ ] `Core/Constants/Constants.swift` scaffolded with `Common` enum
 - [ ] `.swiftlint.yml` in project root
 - [ ] `swiftlint` passes with 0 errors
 - [ ] `xcodebuild build -scheme Development` passes
 - [ ] `@Observable` used (no `ObservableObject`)
+- [ ] `.claude/memory/MEMORY.md` and `project.md` created
+- [ ] `_Specs/designs/` and `_Specs/plans/` created
 - [ ] Git initialized with conventional commit
 
 ---
@@ -666,6 +750,9 @@ git commit -m "feat: initial <AppName> project with Clean Architecture
 💾 Persistence: CoreData / SwiftData / None
 🌐 Networking: URLSession / Alamofire / Moya
 🎯 Schemes: Development · Staging · Production
+🧩 Strings: Core/Constants/Constants.swift (screen-by-screen enums, no hardcoded literals)
+🧠 Memory: .claude/memory/ scaffolded
+📄 Docs: _Specs/designs/ · _Specs/plans/
 
 Bundle IDs:
   Dev:        <BundleIDBase>.dev

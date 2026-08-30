@@ -67,6 +67,9 @@ These are fixed for all apple-craft projects. Never deviate:
 - **Minimum iOS**: 16 (note: `@Observable` and SwiftData require iOS 17 — flag this if chosen)
 - **Verification gate**: `swiftlint` + `xcodebuild build` must pass before any completion claim
 - **Architecture**: Domain → Data → Presentation. Domain has zero framework imports.
+- **No hardcoded strings**: every user-facing or hardcoded string literal lives in `Core/Constants/Constants.swift`, organized as one nested enum per screen. Never write a string literal directly in a View, ViewModel, or Reducer. Enforced by apple-planning (plan review), apple-executing (per-batch check), and apple-project-init (scaffolds the file).
+- **Docs live in `_Specs/`, not `docs/`**: feature designs go to `_Specs/designs/`, implementation plans go to `_Specs/plans/`, saved automatically as soon as each is technically complete — no need to ask the user for permission to save.
+- **Project memory lives in `.claude/memory/`**: created at project init (`apple-project-init`); update `.claude/memory/project.md` when architecture or stack decisions change.
 
 ## Architecture Constraint: Observation
 

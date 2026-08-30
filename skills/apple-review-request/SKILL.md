@@ -30,8 +30,8 @@ Dispatch `apple-craft:swift-code-reviewer` subagent to catch issues before they 
 I've completed [task/feature]. Please review using apple-craft:swift-code-reviewer.
 
 Context:
-- Design doc: docs/designs/YYYY-MM-DD-<name>-design.md
-- Plan: docs/plans/YYYY-MM-DD-<name>-plan.md
+- Design doc: _Specs/designs/YYYY-MM-DD-<name>-design.md
+- Plan: _Specs/plans/YYYY-MM-DD-<name>-plan.md
 - Architecture: MV / TCA
 - Changed files: [list key files]
 - What I want checked: [specific concerns if any]
