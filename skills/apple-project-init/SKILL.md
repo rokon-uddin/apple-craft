@@ -106,6 +106,11 @@ configs:
   Staging: debug
   Production: release
 
+# Non-source folders shown in the Xcode Project Navigator but excluded from
+# the build — this is what makes _Specs/ (and its docs) visible in Xcode.
+fileGroups:
+  - _Specs
+
 targets:
   <AppName>:
     type: application
@@ -693,9 +698,14 @@ metadata:
 ```bash
 mkdir -p _Specs/designs _Specs/plans
 touch _Specs/designs/.gitkeep _Specs/plans/.gitkeep
+
+# _Specs is declared under `fileGroups` in project.yml (Step 5.1) so it shows up
+# in the Xcode Project Navigator as a blue folder reference, excluded from the
+# build. Regenerate now that the folder exists on disk, or Xcode won't show it:
+xcodegen generate
 ```
 
-`apple-brainstorming` saves confirmed feature designs to `_Specs/designs/YYYY-MM-DD-<feature-name>-design.md`; `apple-planning` saves confirmed implementation plans to `_Specs/plans/YYYY-MM-DD-<feature-name>-plan.md`.
+`apple-brainstorming` saves confirmed feature designs to `_Specs/designs/YYYY-MM-DD-<feature-name>-design.md`; `apple-planning` saves confirmed implementation plans to `_Specs/plans/YYYY-MM-DD-<feature-name>-plan.md`. Since `_Specs` is a folder reference (not a synchronized group), files added to it later on disk (new design/plan docs) appear automatically in Xcode without another `xcodegen generate` — but if a new *subfolder* is ever added under `_Specs`, re-run `xcodegen generate` to pick it up.
 
 ---
 
