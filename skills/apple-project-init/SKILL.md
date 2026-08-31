@@ -225,7 +225,7 @@ targets:
           INFOPLIST_FILE: <AppName>/Resources/Info.plist
         Staging: {}
         Production: {}
-    xcconfig:
+    configFiles:
       Development: Configurations/Development.xcconfig
       Staging: Configurations/Staging.xcconfig
       Production: Configurations/Production.xcconfig

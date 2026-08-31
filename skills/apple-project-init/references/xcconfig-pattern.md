@@ -222,7 +222,7 @@ configs:
 
 targets:
   MyApp:
-    xcconfig:
+    configFiles:
       Development: Configurations/Development.xcconfig
       Staging: Configurations/Staging.xcconfig
       Production: Configurations/Production.xcconfig
