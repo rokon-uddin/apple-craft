@@ -197,6 +197,11 @@ options:
   bundleIdPrefix: <BundleIDBase>
   deploymentTarget:
     iOS: "16.0"   # or 17.0 if MV or SwiftData chosen
+  # Modular only — without this, xcodegen nests every local package under an
+  # extra "Packages" group in the navigator. Empty string puts each local
+  # package at the project root instead, as a direct sibling of <AppName>/
+  # (matching what Xcode's own "Add Local Package..." produces):
+  localPackagesGroup: ""
 
 configs:
   Development: debug
