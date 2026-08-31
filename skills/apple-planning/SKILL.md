@@ -32,6 +32,15 @@ enum Constants {
 
 When a plan task adds a new screen, its task must include a sub-step adding that screen's enum case to `Constants.swift`. Flag any code block in the plan that contains a raw string literal in UI-facing code as a plan defect before finalizing.
 
+## Modular Packages Rule (Only if the Project Is Modular)
+
+Check `.claude/memory/project.md` for `Module structure: Modular`. If set, and the feature being planned is meant to be its own package (new shared layer, or a feature the user wants isolated):
+
+- Task 1 of the plan must scaffold the package as a sibling folder at the **root of the project directory** (never nested under the app target): `Package.swift`, `Sources/<PackageName>/`, `Tests/<PackageName>Tests/`.
+- That task must also register the package in `project.yml` (`packages: <PackageName>: {path: <PackageName>}` and the app target's `dependencies: - package: <PackageName>`) and re-run `xcodegen generate` before any other task in the plan.
+- Every subsequent task that adds an `import <OtherPackage>` inside that package's `Sources/` must add a matching `.package(path: "../<OtherPackage>")` + target dependency to that package's own `Package.swift` — Claude manages this array; never leave it for the user to hand-edit, and flag any plan task with an unresolved cross-package import as a plan defect.
+- Update `.claude/memory/project.md`'s package list with the new package name.
+
 ## CRITICAL: Layer Order
 
 ```

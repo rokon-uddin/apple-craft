@@ -42,12 +42,19 @@ Read the plan file carefully. Before executing:
 - `@Observable` everywhere, never `ObservableObject`
 - Domain files: zero imports beyond `Foundation`
 - No hardcoded string literals in Presentation-layer code — add the value to the relevant screen enum in `Core/Constants/Constants.swift` and reference it from there
+- In a Modular project, a new package goes at the root of the project directory (sibling to `<AppName>/`, never nested inside it) and is registered in `project.yml`'s `packages:` + target `dependencies:` before use; any `import <OtherPackage>` added to a package's `Sources/` gets a matching `Package.swift` dependency in the same batch
 
 ### Step 3: Verification After Each Batch
 
 Run these in order — all must pass before committing:
 
 ```bash
+# -1. Modular package check (only if .claude/memory/project.md says Module structure: Modular)
+# Every `import <OtherPackage>` inside a local package's Sources/ must have a matching
+# dependency declared in that package's own Package.swift. Regenerate after any package
+# addition or Package.swift change:
+xcodegen generate
+
 # 0. Hardcoded string check — new/changed Views must reference Constants, not literals
 grep -rnE '"[A-Za-z][^"]{2,}"' --include="*.swift" Features/*/Presentation Shared 2>/dev/null | grep -v "Constants.swift"
 

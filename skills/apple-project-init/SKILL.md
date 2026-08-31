@@ -86,6 +86,17 @@ Ask user to choose:
 | **iOS + macOS** | Mac Catalyst or native macOS target |
 | **Multiplatform** | SwiftUI only; separate targets |
 
+### Modular Architecture
+
+Ask the user: "Should this project be **modular** — each shared layer (e.g. `NetworkingKit`, `PersistenceKit`) and, optionally, each feature packaged as its own local Swift Package, with cross-package dependencies managed automatically as the project grows — or **monolithic**, with layers as plain folders in one app target?"
+
+| Option | Structure |
+|--------|-----------|
+| **Monolithic (default)** | Single app target; layers/features are folders under `Core/` and `Features/` |
+| **Modular (local SPM)** | Each shared layer and (if the user wants) each feature is its own local Swift Package at the project root (e.g. `NetworkingKit/`, `PersistenceKit/`, `Features/<Name>Kit/`), added to the app target as local package dependencies |
+
+If **Modular** is chosen, also ask which layers/features start as packages (defaults to networking + persistence layers; feature packages can be added later per-feature). Record the choice in `.claude/memory/project.md` (Step 6.1) — `apple-planning` and `apple-executing` read this to know whether new features must be scaffolded as packages and to manage each package's `Package.swift` `dependencies:` automatically.
+
 ---
 
 ## Step 5: Project Generation
@@ -197,6 +208,64 @@ schemes:
 ```bash
 xcodegen generate
 ```
+
+### 5.1b Modular Packages (only if Modular was chosen in Step 4)
+
+For each chosen layer/feature package (e.g. `NetworkingKit`, `PersistenceKit`), scaffold a local Swift Package as a sibling folder physically at the **root of the project directory** (next to `<AppName>/`, `<AppName>.xcodeproj`, and `project.yml` — never nested inside the app target's folder):
+
+```bash
+mkdir -p NetworkingKit/Sources/NetworkingKit NetworkingKit/Tests/NetworkingKitTests
+```
+
+`NetworkingKit/Package.swift`:
+```swift
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "NetworkingKit",
+    platforms: [.iOS(.v17), .macOS(.v14)],  // macOS lets `swift test` run without a simulator
+    products: [
+        .library(name: "NetworkingKit", targets: ["NetworkingKit"])
+    ],
+    targets: [
+        .target(name: "NetworkingKit"),
+        .testTarget(name: "NetworkingKitTests", dependencies: ["NetworkingKit"])
+    ]
+)
+```
+
+Repeat per package. If one package depends on another (e.g. a `Features/ItemsKit` package uses `PersistenceKit`), add it to the dependent's `Package.swift`:
+```swift
+dependencies: [
+    .package(path: "../PersistenceKit")
+],
+targets: [
+    .target(name: "ItemsKit", dependencies: ["PersistenceKit"])
+]
+```
+
+Register every local package with xcodegen in `project.yml` and add it as a dependency of the app target:
+```yaml
+packages:
+  NetworkingKit:
+    path: NetworkingKit
+  PersistenceKit:
+    path: PersistenceKit
+
+targets:
+  <AppName>:
+    dependencies:
+      - package: NetworkingKit
+      - package: PersistenceKit
+```
+
+Then regenerate:
+```bash
+xcodegen generate
+```
+
+**Ongoing rule (enforced by `apple-planning`/`apple-executing`):** in a modular project, a new feature that is meant to be its own package gets scaffolded the same way — `Package.swift` + `Sources/` + `Tests/`, registered under `packages:` in `project.yml`, added as a target dependency, `xcodegen generate` run. Each package's `Package.swift` `dependencies:` array is kept in sync with what its code actually imports — Claude manages this automatically, the user never hand-edits it.
 
 ### 5.2 xcconfig Files
 
@@ -689,6 +758,8 @@ metadata:
 - Persistence: None / CoreData / SwiftData
 - Networking: URLSession / Alamofire / Moya
 - Minimum platform: iOS 16 / 17
+- Module structure: Monolithic (folders) / Modular (local SPM packages)
+- Local packages (Modular only, physically at project root, registered under `packages:` in `project.yml`): NetworkingKit, PersistenceKit, ...
 - All user-facing strings live in `Core/Constants/Constants.swift`, one enum per screen — never hardcode a string literal in Presentation code.
 - Design docs: `_Specs/designs/`. Plans: `_Specs/plans/`.
 ```
