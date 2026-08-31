@@ -1,12 +1,12 @@
 # apple-craft
 
-Apple platform development skills for Claude Code — Feature-Driven Development with Clean Architecture for iOS, iPadOS, and macOS.
+Apple platform development skills for Claude Code — Spec-Driven Development with Clean Architecture for iOS, iPadOS, and macOS.
 
 ## Overview
 
 apple-craft provides a comprehensive set of skills for Apple platform development, following:
 
-- **Feature-Driven Development** (FDD) workflow
+- **Spec-Driven Development** (SDD) workflow
 - **Clean Architecture** (Domain → Data → Presentation)
 - **Observation Framework** (`@Observable` only — `ObservableObject` prohibited)
 - **Swift Package Manager** exclusively

@@ -13,7 +13,7 @@ This is not negotiable. This is not optional. You cannot rationalize your way ou
 
 # Using Apple-Craft Skills
 
-You have access to Apple platform-specific development skills that follow **Feature-Driven Development** with **Clean Architecture** principles for iOS, iPadOS, and macOS.
+You have access to Apple platform-specific development skills that follow **Spec-Driven Development** with **Clean Architecture** principles for iOS, iPadOS, and macOS.
 
 ## The Rule
 
