@@ -103,9 +103,49 @@ If **Modular** is chosen, ask a separate plain-text follow-up (not a multiple-ch
 
 ## Step 5: Project Generation
 
+### 5.1a Modular Packages (only if Modular was chosen in Step 4) — scaffold BEFORE project.yml
+
+Scaffold these first so `project.yml` (5.1) can reference them from the start — this is what makes them show up wired into the Xcode project, not just sitting on disk unreferenced.
+
+For each chosen layer/feature package (e.g. `NetworkingKit`, `PersistenceKit`), create a local Swift Package as a sibling folder physically at the **root of the project directory** (next to where `<AppName>/`, `<AppName>.xcodeproj`, and `project.yml` will live — never nested inside the app target's folder):
+
+```bash
+mkdir -p NetworkingKit/Sources/NetworkingKit NetworkingKit/Tests/NetworkingKitTests
+```
+
+`NetworkingKit/Package.swift`:
+```swift
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "NetworkingKit",
+    platforms: [.iOS(.v17), .macOS(.v14)],  // macOS lets `swift test` run without a simulator
+    products: [
+        .library(name: "NetworkingKit", targets: ["NetworkingKit"])
+    ],
+    targets: [
+        .target(name: "NetworkingKit"),
+        .testTarget(name: "NetworkingKitTests", dependencies: ["NetworkingKit"])
+    ]
+)
+```
+
+Repeat per package. If one package depends on another (e.g. a `Features/ItemsKit` package uses `PersistenceKit`), add it to the dependent's `Package.swift`:
+```swift
+dependencies: [
+    .package(path: "../PersistenceKit")
+],
+targets: [
+    .target(name: "ItemsKit", dependencies: ["PersistenceKit"])
+]
+```
+
+Keep the full list of package names — you need it for the `packages:` and `dependencies:` blocks in 5.1 next.
+
 ### 5.1 Create Xcode Project via xcodegen
 
-Create `project.yml` for xcodegen (install: `brew install xcodegen`):
+Create `project.yml` for xcodegen (install: `brew install xcodegen`). **If Modular was chosen, the `packages:` top-level key and each target's `dependencies: - package: <Name>` entries below MUST be included in this same file, written now — never generate the project first and go back to add packages in a separate pass, or they end up scaffolded on disk with no reference in the `.xcodeproj`:**
 
 ```yaml
 name: <AppName>
@@ -123,6 +163,14 @@ configs:
 # the build — this is what makes _Specs/ (and its docs) visible in Xcode.
 fileGroups:
   - _Specs
+
+# Modular only (omit this whole key for Monolithic projects) — one entry per
+# package scaffolded in 5.1a, path relative to project root:
+packages:
+  NetworkingKit:
+    path: NetworkingKit
+  PersistenceKit:
+    path: PersistenceKit
 
 targets:
   <AppName>:
@@ -146,7 +194,12 @@ targets:
       Staging: Configurations/Staging.xcconfig
       Production: Configurations/Production.xcconfig
     dependencies:
-      # Added per stack choices below
+      # Added per stack choices below (Alamofire/Moya, etc.)
+      # Modular only — one per package from 5.1a, so the app target actually
+      # links against it (this is the entry that makes it appear in Xcode,
+      # not just the `packages:` key above):
+      - package: NetworkingKit
+      - package: PersistenceKit
 
   <AppName>Tests:
     type: bundle.unit-test
@@ -211,63 +264,9 @@ schemes:
 xcodegen generate
 ```
 
-### 5.1b Modular Packages (only if Modular was chosen in Step 4)
+**Verify packages are actually wired (Modular only):** after `xcodegen generate`, confirm each package shows up as a package reference in the project — `grep -c "XCLocalSwiftPackageReference" <AppName>.xcodeproj/project.pbxproj` should return a count ≥ 1, and `grep "productName = <PackageName>"` should find each package name. If either check comes back empty, `packages:`/`dependencies:` in `project.yml` were incomplete — fix `project.yml` and re-run `xcodegen generate` before moving on; don't just leave the package folders sitting on disk.
 
-For each chosen layer/feature package (e.g. `NetworkingKit`, `PersistenceKit`), scaffold a local Swift Package as a sibling folder physically at the **root of the project directory** (next to `<AppName>/`, `<AppName>.xcodeproj`, and `project.yml` — never nested inside the app target's folder):
-
-```bash
-mkdir -p NetworkingKit/Sources/NetworkingKit NetworkingKit/Tests/NetworkingKitTests
-```
-
-`NetworkingKit/Package.swift`:
-```swift
-// swift-tools-version: 6.0
-import PackageDescription
-
-let package = Package(
-    name: "NetworkingKit",
-    platforms: [.iOS(.v17), .macOS(.v14)],  // macOS lets `swift test` run without a simulator
-    products: [
-        .library(name: "NetworkingKit", targets: ["NetworkingKit"])
-    ],
-    targets: [
-        .target(name: "NetworkingKit"),
-        .testTarget(name: "NetworkingKitTests", dependencies: ["NetworkingKit"])
-    ]
-)
-```
-
-Repeat per package. If one package depends on another (e.g. a `Features/ItemsKit` package uses `PersistenceKit`), add it to the dependent's `Package.swift`:
-```swift
-dependencies: [
-    .package(path: "../PersistenceKit")
-],
-targets: [
-    .target(name: "ItemsKit", dependencies: ["PersistenceKit"])
-]
-```
-
-Register every local package with xcodegen in `project.yml` and add it as a dependency of the app target:
-```yaml
-packages:
-  NetworkingKit:
-    path: NetworkingKit
-  PersistenceKit:
-    path: PersistenceKit
-
-targets:
-  <AppName>:
-    dependencies:
-      - package: NetworkingKit
-      - package: PersistenceKit
-```
-
-Then regenerate:
-```bash
-xcodegen generate
-```
-
-**Ongoing rule (enforced by `apple-planning`/`apple-executing`):** in a modular project, a new feature that is meant to be its own package gets scaffolded the same way — `Package.swift` + `Sources/` + `Tests/`, registered under `packages:` in `project.yml`, added as a target dependency, `xcodegen generate` run. Each package's `Package.swift` `dependencies:` array is kept in sync with what its code actually imports — Claude manages this automatically, the user never hand-edits it.
+**Ongoing rule (enforced by `apple-planning`/`apple-executing`):** in a modular project, a new feature that is meant to be its own package is scaffolded the same way as 5.1a — `Package.swift` + `Sources/` + `Tests/` at the project root, registered under `packages:` in `project.yml`, added as a target dependency — in the same edit, then `xcodegen generate` run and verified with the same grep check above. Each package's `Package.swift` `dependencies:` array is kept in sync with what its code actually imports — Claude manages this automatically, the user never hand-edits it.
 
 ### 5.2 xcconfig Files
 

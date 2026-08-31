@@ -52,8 +52,13 @@ Run these in order — all must pass before committing:
 # -1. Modular package check (only if .claude/memory/project.md says Module structure: Modular)
 # Every `import <OtherPackage>` inside a local package's Sources/ must have a matching
 # dependency declared in that package's own Package.swift. Regenerate after any package
-# addition or Package.swift change:
+# addition or Package.swift change, then verify the package actually landed in the
+# project (a package folder that exists on disk but isn't in project.pbxproj is a
+# batch failure, not something to fix in a later batch):
 xcodegen generate
+for pkg in <NewPackageNames>; do
+  grep -q "productName = $pkg" <AppName>.xcodeproj/project.pbxproj || echo "MISSING: $pkg not wired into project.pbxproj"
+done
 
 # 0. Hardcoded string check — new/changed Views must reference Constants, not literals
 grep -rnE '"[A-Za-z][^"]{2,}"' --include="*.swift" Features/*/Presentation Shared 2>/dev/null | grep -v "Constants.swift"
