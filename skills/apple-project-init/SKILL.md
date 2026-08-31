@@ -95,7 +95,9 @@ Ask the user: "Should this project be **modular** — each shared layer (e.g. `N
 | **Monolithic (default)** | Single app target; layers/features are folders under `Core/` and `Features/` |
 | **Modular (local SPM)** | Each shared layer and (if the user wants) each feature is its own local Swift Package at the project root (e.g. `NetworkingKit/`, `PersistenceKit/`, `Features/<Name>Kit/`), added to the app target as local package dependencies |
 
-If **Modular** is chosen, also ask which layers/features start as packages (defaults to networking + persistence layers; feature packages can be added later per-feature). Record the choice in `.claude/memory/project.md` (Step 6.1) — `apple-planning` and `apple-executing` read this to know whether new features must be scaffolded as packages and to manage each package's `Package.swift` `dependencies:` automatically.
+If **Modular** is chosen, ask a separate plain-text follow-up (not a multiple-choice question) for which layers/features start as packages — default suggestion: networking + persistence layers; feature packages can be added later per-feature. Record the choice in `.claude/memory/project.md` (Step 6.1) — `apple-planning` and `apple-executing` read this to know whether new features must be scaffolded as packages and to manage each package's `Package.swift` `dependencies:` automatically.
+
+**Tool usage for Steps 1–4:** gather Step 1's fields (project name, bundle ID, description, author) and any open-ended follow-up (like the package list above) as plain conversational questions. Use the `AskUserQuestion` tool only for the fixed-choice questions in Steps 2–4 (Architecture, UI Framework, Persistence, Networking, Platform Targets, Modular Architecture) — each call takes at most 4 questions and each question at most 4 options, so split them across multiple calls rather than combining, and never put free-text prompts inside an `options` list.
 
 ---
 
