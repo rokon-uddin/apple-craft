@@ -42,7 +42,7 @@ Read the plan file carefully. Before executing:
 - `@Observable` everywhere, never `ObservableObject`
 - Domain files: zero imports beyond `Foundation`
 - No hardcoded string literals in Presentation-layer code — add the value to the relevant screen enum in `Core/Constants/Constants.swift` and reference it from there
-- In a Modular project, a new package goes at the root of the project directory (sibling to `<AppName>/`, never nested inside it) and is registered in `project.yml`'s `packages:` + target `dependencies:` before use; any `import <OtherPackage>` added to a package's `Sources/` gets a matching `Package.swift` dependency in the same batch
+- In a Modular project, a new shared-layer package goes at the root of the project directory (sibling to `<AppName>/`, never nested inside it) and is registered in `project.yml`'s `packages:` + target `dependencies:` before use. A new feature is NEVER a new package — it's a new target + `.library` product inside the single existing `Features/Package.swift`, plus one `- package: Features / product: <Feature>` entry in `project.yml`. Any `import <OtherPackage>` added to a package's or feature target's `Sources/` gets a matching `Package.swift` dependency in the same batch
 
 ### Step 3: Verification After Each Batch
 
@@ -50,14 +50,15 @@ Run these in order — all must pass before committing:
 
 ```bash
 # -1. Modular package check (only if .claude/memory/project.md says Module structure: Modular)
-# Every `import <OtherPackage>` inside a local package's Sources/ must have a matching
-# dependency declared in that package's own Package.swift. Regenerate after any package
-# addition or Package.swift change, then verify the package actually landed in the
-# project (a package folder that exists on disk but isn't in project.pbxproj is a
-# batch failure, not something to fix in a later batch):
+# Every `import <OtherPackage>` inside a local package's or Features target's Sources/
+# must have a matching dependency declared in the owning Package.swift. Regenerate after
+# any package/target addition or Package.swift change, then verify it actually landed in
+# the project (existing on disk but missing from project.pbxproj is a batch failure, not
+# something to fix in a later batch). Check shared-layer packages by PACKAGE name; check
+# features by PRODUCT name (Features is one package holding every feature target):
 xcodegen generate
-for pkg in <NewPackageNames>; do
-  grep -q "productName = $pkg" <AppName>.xcodeproj/project.pbxproj || echo "MISSING: $pkg not wired into project.pbxproj"
+for name in <NewSharedLayerPackageNames> <NewFeatureProductNames>; do
+  grep -q "productName = $name" <AppName>.xcodeproj/project.pbxproj || echo "MISSING: $name not wired into project.pbxproj"
 done
 
 # 0. Hardcoded string check — new/changed Views must reference Constants, not literals

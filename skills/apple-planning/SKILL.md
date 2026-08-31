@@ -34,12 +34,19 @@ When a plan task adds a new screen, its task must include a sub-step adding that
 
 ## Modular Packages Rule (Only if the Project Is Modular)
 
-Check `.claude/memory/project.md` for `Module structure: Modular`. If set, and the feature being planned is meant to be its own package (new shared layer, or a feature the user wants isolated):
+Check `.claude/memory/project.md` for `Module structure: Modular`. There are two different cases — never confuse them:
 
+**New shared layer (its own package):**
 - Task 1 of the plan must, in one pass — never split across tasks or defer the `project.yml` edit — scaffold the package as a sibling folder at the **root of the project directory** (never nested under the app target): `Package.swift`, `Sources/<PackageName>/`, `Tests/<PackageName>Tests/`; register it in `project.yml` (`packages: <PackageName>: {path: <PackageName>}` and the app target's `dependencies: - package: <PackageName>`); and re-run `xcodegen generate` before any other task in the plan.
-- Task 1 must verify the package actually landed in the project before moving on: `grep "productName = <PackageName>" <AppName>.xcodeproj/project.pbxproj` must find it. A package scaffolded on disk but missing from `project.pbxproj` is a plan/execution defect, not a "do it later" item.
-- Every subsequent task that adds an `import <OtherPackage>` inside that package's `Sources/` must add a matching `.package(path: "../<OtherPackage>")` + target dependency to that package's own `Package.swift` — Claude manages this array; never leave it for the user to hand-edit, and flag any plan task with an unresolved cross-package import as a plan defect.
-- Update `.claude/memory/project.md`'s package list with the new package name.
+- Verify: `grep "productName = <PackageName>" <AppName>.xcodeproj/project.pbxproj` must find it.
+- Update `.claude/memory/project.md`'s shared-layer package list with the new package name.
+
+**New feature (NEVER its own package — it is a target inside the single existing `Features/Package.swift`):**
+- Task 1 of the plan must, in one pass: add `Sources/<Feature>/` and `Tests/<Feature>Tests/` under `Features/`; add a `.target(name: "<Feature>", ...)` + `.testTarget(name: "<Feature>Tests", ...)` pair and a matching `.library(name: "<Feature>", targets: ["<Feature>"])` product to `Features/Package.swift`; add one `- package: Features` / `product: <Feature>` entry to the app target's `dependencies:` in `project.yml`; and re-run `xcodegen generate` — all before any other task in the plan. Do not create a new package, a new `path:` entry in `project.yml`'s `packages:` block, or a new folder outside `Features/`.
+- Verify: `grep "productName = <Feature>" <AppName>.xcodeproj/project.pbxproj` must find it (checking the product name, not "Features" — the package name won't appear per-feature since one package holds every feature).
+- Update `.claude/memory/project.md`'s feature-target list with the new feature name.
+
+**Both cases:** a package scaffolded/target added on disk but missing from `project.pbxproj` after `xcodegen generate` is a plan/execution defect, not a "do it later" item. Every task that adds an `import <OtherPackage>` inside a package's or feature target's `Sources/` must add a matching `.package(path: "../<OtherPackage>")` + target dependency to the owning `Package.swift` in the same task — Claude manages this array; never leave it for the user to hand-edit, and flag any plan task with an unresolved cross-package/cross-target import as a plan defect.
 
 ## CRITICAL: Layer Order
 
