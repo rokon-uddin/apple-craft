@@ -88,14 +88,14 @@ Ask user to choose:
 
 ### Modular Architecture
 
-Ask the user: "Should this project be **modular** — each shared layer (e.g. `NetworkingKit`, `PersistenceKit`) as its own local Swift Package, and every feature as a separate target inside one shared `Features` package, with cross-package dependencies managed automatically as the project grows — or **monolithic**, with layers as plain folders in one app target?"
+Ask the user: "Should this project be **modular** — each shared layer (e.g. `NetworkingKit`, `PersistenceKit`, `LoggingKit`) as its own local Swift Package, and every feature as a separate target inside one shared `Features` package, with cross-package dependencies managed automatically as the project grows — or **monolithic**, with layers as plain folders in one app target?"
 
 | Option | Structure |
 |--------|-----------|
 | **Monolithic (default)** | Single app target; layers/features are folders under `Core/` and `Features/` |
 | **Modular (local SPM)** | Each shared layer is its own local Swift Package at the project root (`NetworkingKit/`, `PersistenceKit/`, ...). **Features are NOT separate packages** — there is exactly one `Features/` package at the project root, and each feature (Login, ItemList, ...) is its own **target + product** inside that single `Features/Package.swift`, so the app links only the feature products it needs |
 
-If **Modular** is chosen, ask a separate plain-text follow-up (not a multiple-choice question) for which shared layers start as packages and which features (if any) start as targets in `Features` — default suggestion: networking + persistence layers as packages, `Features/` scaffolded empty or with the first feature's target; more feature targets are added later per-feature. Record the choice in `.claude/memory/project.md` (Step 6.1) — `apple-planning` and `apple-executing` read this to know whether new features must be added as targets in `Features/Package.swift` and to manage every package's `Package.swift` `dependencies:` automatically.
+If **Modular** is chosen, ask a separate plain-text follow-up (not a multiple-choice question) for which shared layers start as packages and which features (if any) start as targets in `Features` — default suggestion: networking, persistence, and **logging** (`LoggingKit`, since logging is used across every layer and feature) as packages, `Features/` scaffolded empty or with the first feature's target; more feature targets are added later per-feature. Record the choice in `.claude/memory/project.md` (Step 6.1) — `apple-planning` and `apple-executing` read this to know whether new features must be added as targets in `Features/Package.swift` and to manage every package's `Package.swift` `dependencies:` automatically.
 
 **Tool usage for Steps 1–4:** gather Step 1's fields (project name, bundle ID, description, author) and any open-ended follow-up (like the package list above) as plain conversational questions. Use the `AskUserQuestion` tool only for the fixed-choice questions in Steps 2–4 (Architecture, UI Framework, Persistence, Networking, Platform Targets, Modular Architecture) — each call takes at most 4 questions and each question at most 4 options, so split them across multiple calls rather than combining, and never put free-text prompts inside an `options` list.
 
@@ -107,7 +107,7 @@ If **Modular** is chosen, ask a separate plain-text follow-up (not a multiple-ch
 
 Scaffold these first so `project.yml` (5.1) can reference them from the start — this is what makes them show up wired into the Xcode project, not just sitting on disk unreferenced.
 
-For each chosen layer/feature package (e.g. `NetworkingKit`, `PersistenceKit`), create a local Swift Package as a sibling folder physically at the **root of the project directory** (next to where `<AppName>/`, `<AppName>.xcodeproj`, and `project.yml` will live — never nested inside the app target's folder):
+For each chosen layer/feature package (e.g. `NetworkingKit`, `PersistenceKit`, `LoggingKit`), create a local Swift Package as a sibling folder physically at the **root of the project directory** (next to where `<AppName>/`, `<AppName>.xcodeproj`, and `project.yml` will live — never nested inside the app target's folder):
 
 ```bash
 mkdir -p NetworkingKit/Sources/NetworkingKit NetworkingKit/Tests/NetworkingKitTests
@@ -131,7 +131,18 @@ let package = Package(
 )
 ```
 
-Repeat per shared-layer package. If one package depends on another, add it to the dependent's `Package.swift`:
+Repeat per shared-layer package — `LoggingKit` is scaffolded exactly the same way as `NetworkingKit` above (`mkdir -p LoggingKit/Sources/LoggingKit LoggingKit/Tests/LoggingKitTests`, same `Package.swift` shape with `name: "LoggingKit"`). Because logging is used everywhere, `LoggingKit` is typically a dependency of every other shared-layer package and of `Features` — not the other way around:
+```swift
+// e.g. inside NetworkingKit/Package.swift, PersistenceKit/Package.swift, and Features/Package.swift
+dependencies: [
+    .package(path: "../LoggingKit")
+],
+targets: [
+    .target(name: "NetworkingKit", dependencies: ["LoggingKit"])
+]
+```
+
+More generally, if one package depends on another, add it to the dependent's `Package.swift`:
 ```swift
 dependencies: [
     .package(path: "../PersistenceKit")
@@ -205,6 +216,8 @@ packages:
     path: NetworkingKit
   PersistenceKit:
     path: PersistenceKit
+  LoggingKit:
+    path: LoggingKit
   Features:
     path: Features
 
@@ -236,6 +249,7 @@ targets:
       # not just the `packages:` key above):
       - package: NetworkingKit
       - package: PersistenceKit
+      - package: LoggingKit
       # Features package: one entry PER FEATURE PRODUCT, not one for the whole
       # package — `product:` picks which target's library the app links:
       - package: Features
@@ -803,7 +817,7 @@ metadata:
 - Networking: URLSession / Alamofire / Moya
 - Minimum platform: iOS 16 / 17
 - Module structure: Monolithic (folders) / Modular (local SPM packages)
-- Local packages (Modular only, physically at project root, registered under `packages:` in `project.yml`): shared layers — NetworkingKit, PersistenceKit, ...; plus the single `Features` package
+- Local packages (Modular only, physically at project root, registered under `packages:` in `project.yml`): shared layers — NetworkingKit, PersistenceKit, LoggingKit, ...; plus the single `Features` package
 - Feature targets inside `Features/Package.swift` (Modular only, one target + one product per feature, never a separate package): LoginFeature, ...
 - All user-facing strings live in `Core/Constants/Constants.swift`, one enum per screen — never hardcode a string literal in Presentation code.
 - Design docs: `_Specs/designs/`. Plans: `_Specs/plans/`.
