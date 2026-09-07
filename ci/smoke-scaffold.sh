@@ -36,7 +36,7 @@ echo "== Swift version: ${SWIFT_VER}"
 # ── Scaffold ───────────────────────────────────────────────────────────────────
 
 rm -rf "${APP}"
-mkdir -p "${APP}"/{Configurations,"${APP_NAME}"/{App,Core/{Config,Logging,Keychain,Network},"${APP_NAME}Tests"}}
+mkdir -p "${APP}"/{Configurations,"${APP_NAME}Tests","${APP_NAME}"/{App,Core/{Config,Logging,Keychain,Network}}}
 
 # project.yml for xcodegen
 cat > "${APP}/project.yml" << YAML
